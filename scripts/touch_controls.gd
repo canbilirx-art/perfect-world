@@ -6,6 +6,7 @@ signal resume_requested
 signal save_requested
 
 var progress_label: Label
+var objective_label: Label
 var status_label: Label
 var pause_panel: PanelContainer
 var status_timer: Timer
@@ -32,6 +33,10 @@ func set_progress(found: int, total: int) -> void:
 		else:
 			progress_label.text = "KEŞİF  %d / %d\nTuruncu ışıkları bul" % [found, total]
 
+func set_objective(text: String) -> void:
+	if is_instance_valid(objective_label):
+		objective_label.text = text
+
 func set_status(message: String) -> void:
 	if is_instance_valid(status_label):
 		status_label.text = message
@@ -56,6 +61,18 @@ func _build_hud() -> void:
 	progress_label.add_theme_constant_override("shadow_offset_x", 2)
 	progress_label.add_theme_constant_override("shadow_offset_y", 2)
 	add_child(progress_label)
+	objective_label = Label.new()
+	objective_label.anchor_left = 0.5
+	objective_label.anchor_right = 0.5
+	objective_label.position = Vector2(-140, 24)
+	objective_label.custom_minimum_size = Vector2(280, 32)
+	objective_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	objective_label.add_theme_font_size_override("font_size", 19)
+	objective_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.52))
+	objective_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	objective_label.add_theme_constant_override("shadow_offset_x", 2)
+	objective_label.add_theme_constant_override("shadow_offset_y", 2)
+	add_child(objective_label)
 	status_label = Label.new()
 	status_label.position = Vector2(24, 78)
 	status_label.add_theme_font_size_override("font_size", 17)

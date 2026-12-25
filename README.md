@@ -6,6 +6,7 @@ Android 11+ hedefli, Godot 4 ile geliştirilen açık kaynaklı mobil açık dü
 
 - Kodla oluşturulan, engebeli ada arazisi; su, ağaçlar ve keşif işaretleri
 - Yürüyüş, zıplama ve üç işaret noktasını keşfetme hedefi; her nokta keşifte kaydedilen bir kontrol noktasıdır
+- En yakın keşfedilmemiş ışığa yön ve mesafeyi gösteren pusula
 - Keşif ilerlemesi ve oyuncu konumu otomatik kaydedilir; duraklatma menüsünden elle de kayıt alınabilir
 - Keşif tamamlanınca oyun içi tamamlanma durumu gösterilir
 - Masaüstü ve mobil için duraklatma menüsü
