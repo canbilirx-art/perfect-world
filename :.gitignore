@@ -1,6 +1,0 @@
-.godot/
-.android/
-.gradle/
-build/
-*.keystore
-*.jks
