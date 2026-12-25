@@ -3,34 +3,56 @@ extends Node3D
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const WORLD_SIZE := 96.0
 const GRID_SIZE := 64
+const SAVE_PATH := "user://savegame.json"
+const AUTOSAVE_INTERVAL_SECONDS := 20.0
 
 var player: CharacterBody3D
-var hud: CanvasLayer
+var hud: TouchControls
+var hud_layer: CanvasLayer
 var found_landmarks := 0
 var landmarks: Array[Vector3] = []
 var discovered: Array[bool] = []
+var saved_position := Vector3(0, 4, 0)
+var terrain_noise := FastNoiseLite.new()
+var autosave_remaining := AUTOSAVE_INTERVAL_SECONDS
 
 func _ready() -> void:
 	_build_environment()
 	_build_terrain()
 	_build_landmarks()
 	_build_trees()
+	_load_progress()
 	player = PLAYER_SCENE.instantiate()
-	player.position = Vector3(0, 3, 0)
+	player.position = saved_position
 	add_child(player)
 	_build_hud()
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not is_instance_valid(player):
 		return
+	autosave_remaining -= delta
+	if autosave_remaining <= 0.0:
+		_save_progress()
+		autosave_remaining = AUTOSAVE_INTERVAL_SECONDS
 	for i in range(landmarks.size()):
 		if not discovered[i] and player.global_position.distance_to(landmarks[i]) < 5.0:
 			discovered[i] = true
 			found_landmarks += 1
+			_save_progress()
+			_show_status("Keşif noktası bulundu!")
 			_update_hud()
 	if player.global_position.y < -15.0:
-		player.global_position = Vector3(0, 4, 0)
+		player.global_position = saved_position
 		player.velocity = Vector3.ZERO
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		_toggle_pause()
+		get_viewport().set_input_as_handled()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_save_progress()
 
 func _build_environment() -> void:
 	var environment := Environment.new()
@@ -56,10 +78,9 @@ func _build_environment() -> void:
 	add_child(sun)
 
 func _build_terrain() -> void:
-	var noise := FastNoiseLite.new()
-	noise.seed = 713
-	noise.frequency = 0.035
-	noise.fractal_octaves = 3
+	terrain_noise.seed = 713
+	terrain_noise.frequency = 0.035
+	terrain_noise.fractal_octaves = 3
 	var half := WORLD_SIZE * 0.5
 	var step := WORLD_SIZE / float(GRID_SIZE)
 	var vertices := PackedVector3Array()
@@ -69,11 +90,10 @@ func _build_terrain() -> void:
 		for x in range(GRID_SIZE + 1):
 			var px := -half + float(x) * step
 			var pz := -half + float(z) * step
-			var edge := clamp((half - max(abs(px), abs(pz))) / 12.0, 0.0, 1.0)
-			var height := noise.get_noise_2d(px, pz) * 3.2 * edge - 0.5
+			var height := _terrain_height(px, pz)
 			heights.append(height)
 			vertices.append(Vector3(px, height, pz))
-			var green := clamp(0.38 + height * 0.035 + noise.get_noise_2d(px * 2.0, pz * 2.0) * 0.06, 0.22, 0.62)
+			var green: float = clampf(0.38 + height * 0.035 + terrain_noise.get_noise_2d(px * 2.0, pz * 2.0) * 0.06, 0.22, 0.62)
 			colors.append(Color(0.20, green, 0.16, 1))
 	var normals := PackedVector3Array()
 	for z in range(GRID_SIZE + 1):
@@ -124,7 +144,11 @@ func _build_terrain() -> void:
 	add_child(water)
 
 func _build_landmarks() -> void:
-	landmarks = [Vector3(26, 0, 18), Vector3(-27, 0, 22), Vector3(10, 0, -32)]
+	landmarks = [
+		Vector3(26, _terrain_height(26, 18), 18),
+		Vector3(-27, _terrain_height(-27, 22), 22),
+		Vector3(10, _terrain_height(10, -32), -32)
+	]
 	discovered = [false, false, false]
 	for point in landmarks:
 		var beacon := MeshInstance3D.new()
@@ -155,16 +179,12 @@ func _build_trees() -> void:
 	trunk_material.albedo_color = Color(0.31, 0.19, 0.1)
 	var crown_material := StandardMaterial3D.new()
 	crown_material.albedo_color = Color(0.1, 0.32, 0.14)
-	var noise := FastNoiseLite.new()
-	noise.seed = 713
-	noise.frequency = 0.035
 	for i in range(70):
 		var x := rng.randf_range(-43.0, 43.0)
 		var z := rng.randf_range(-43.0, 43.0)
 		if Vector2(x, z).length() < 7.0:
 			continue
-		var edge := clamp((48.0 - max(abs(x), abs(z))) / 12.0, 0.0, 1.0)
-		var y := noise.get_noise_2d(x, z) * 3.2 * edge - 0.5
+		var y := _terrain_height(x, z)
 		if y < -0.8:
 			continue
 		var trunk := MeshInstance3D.new()
@@ -185,13 +205,100 @@ func _build_trees() -> void:
 		crown.material_override = crown_material
 		add_child(crown)
 
+func _terrain_height(x: float, z: float) -> float:
+	var half := WORLD_SIZE * 0.5
+	var edge := clampf((half - maxf(absf(x), absf(z))) / 12.0, 0.0, 1.0)
+	return terrain_noise.get_noise_2d(x, z) * 3.2 * edge - 0.5
+
 func _build_hud() -> void:
-	hud = CanvasLayer.new()
+	hud_layer = CanvasLayer.new()
 	var controls := preload("res://scripts/touch_controls.gd").new()
-	hud.add_child(controls)
-	add_child(hud)
+	hud = controls
+	hud.pause_requested.connect(_toggle_pause)
+	hud.resume_requested.connect(_resume_game)
+	hud.save_requested.connect(_save_from_menu)
+	hud_layer.add_child(hud)
+	add_child(hud_layer)
 	_update_hud()
 
 func _update_hud() -> void:
 	if is_instance_valid(hud):
-		hud.get_child(0).set_progress(found_landmarks, landmarks.size())
+		hud.set_progress(found_landmarks, landmarks.size())
+
+func _toggle_pause() -> void:
+	if get_tree().paused:
+		_resume_game()
+		return
+	get_tree().paused = true
+	hud.set_paused(true)
+
+func _resume_game() -> void:
+	get_tree().paused = false
+	hud.set_paused(false)
+
+func _save_from_menu() -> void:
+	if _save_progress():
+		_show_status("Oyun kaydedildi.")
+
+func _show_status(message: String) -> void:
+	if is_instance_valid(hud):
+		hud.set_status(message)
+
+func _load_progress() -> void:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return
+	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if file == null:
+		push_warning("Kayıt dosyası açılamadı: %s" % error_string(FileAccess.get_open_error()))
+		return
+	var save_text := file.get_as_text()
+	file.close()
+	var parser := JSON.new()
+	var parse_result := parser.parse(save_text)
+	if parse_result != OK or not parser.data is Dictionary:
+		push_warning("Kayıt dosyası okunamadı: %s" % parser.get_error_message())
+		return
+	var data: Dictionary = parser.data
+	if data.get("version", 0) != 1:
+		push_warning("Kayıt dosyası sürümü desteklenmiyor.")
+		return
+	var position_data: Variant = data.get("position", [])
+	if position_data is Array and position_data.size() == 3:
+		if _is_number(position_data[0]) and _is_number(position_data[1]) and _is_number(position_data[2]):
+			var candidate := Vector3(position_data[0], position_data[1], position_data[2])
+			if abs(candidate.x) <= WORLD_SIZE * 0.5 and abs(candidate.z) <= WORLD_SIZE * 0.5 and candidate.y > -5.0 and candidate.y < 100.0:
+				saved_position = candidate
+	var saved_discoveries: Variant = data.get("discovered", [])
+	if saved_discoveries is Array:
+		for i in range(min(saved_discoveries.size(), discovered.size())):
+			if typeof(saved_discoveries[i]) == TYPE_BOOL:
+				discovered[i] = saved_discoveries[i]
+	found_landmarks = 0
+	for was_discovered in discovered:
+		if was_discovered:
+			found_landmarks += 1
+
+func _is_number(value: Variant) -> bool:
+	return typeof(value) == TYPE_INT or typeof(value) == TYPE_FLOAT
+
+func _save_progress() -> bool:
+	var position_to_save := saved_position
+	if is_instance_valid(player):
+		position_to_save = player.global_position
+	var data := {
+		"version": 1,
+		"position": [position_to_save.x, position_to_save.y, position_to_save.z],
+		"discovered": discovered
+	}
+	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if file == null:
+		push_warning("Oyun kaydedilemedi: %s" % error_string(FileAccess.get_open_error()))
+		return false
+	file.store_string(JSON.stringify(data))
+	var write_error := file.get_error()
+	file.close()
+	if write_error != OK:
+		push_warning("Oyun kaydedilemedi: %s" % error_string(write_error))
+		return false
+	saved_position = position_to_save
+	return true
