@@ -37,6 +37,7 @@ func _add_action_button(caption: String, action: String, offset: Vector2, wide :
 	button.text = caption
 	button.focus_mode = Control.FOCUS_NONE
 	button.custom_minimum_size = Vector2(68 if not wide else 104, 60)
+	button.size = button.custom_minimum_size
 	button.anchor_left = 0.0 if offset.x >= 0 else 1.0
 	button.anchor_right = button.anchor_left
 	button.anchor_top = 1.0
@@ -50,16 +51,7 @@ func _add_action_button(caption: String, action: String, offset: Vector2, wide :
 	button_actions.append({"node": button, "action": action})
 
 func _layout_controls() -> void:
-	var size := get_viewport_rect().size
 	for entry in button_actions:
 		var button: Button = entry.node
-		var right_anchored := button.anchor_left > 0.5
-		if right_anchored:
+		if button.anchor_left > 0.5:
 			button.position = Vector2(-button.size.x - 26, -112)
-		else:
-			var label := button.text
-			match label:
-				"↑": button.position = Vector2(112, -174)
-				"←": button.position = Vector2(48, -110)
-				"↓": button.position = Vector2(112, -110)
-				"→": button.position = Vector2(176, -110)

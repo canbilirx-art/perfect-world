@@ -64,15 +64,25 @@ func _build_terrain() -> void:
 	var step := WORLD_SIZE / float(GRID_SIZE)
 	var vertices := PackedVector3Array()
 	var colors := PackedColorArray()
+	var heights: Array[float] = []
 	for z in range(GRID_SIZE + 1):
 		for x in range(GRID_SIZE + 1):
 			var px := -half + float(x) * step
 			var pz := -half + float(z) * step
 			var edge := clamp((half - max(abs(px), abs(pz))) / 12.0, 0.0, 1.0)
 			var height := noise.get_noise_2d(px, pz) * 3.2 * edge - 0.5
+			heights.append(height)
 			vertices.append(Vector3(px, height, pz))
 			var green := clamp(0.38 + height * 0.035 + noise.get_noise_2d(px * 2.0, pz * 2.0) * 0.06, 0.22, 0.62)
 			colors.append(Color(0.20, green, 0.16, 1))
+	var normals := PackedVector3Array()
+	for z in range(GRID_SIZE + 1):
+		for x in range(GRID_SIZE + 1):
+			var left := heights[z * (GRID_SIZE + 1) + max(x - 1, 0)]
+			var right := heights[z * (GRID_SIZE + 1) + min(x + 1, GRID_SIZE)]
+			var up := heights[max(z - 1, 0) * (GRID_SIZE + 1) + x]
+			var down := heights[min(z + 1, GRID_SIZE) * (GRID_SIZE + 1) + x]
+			normals.append(Vector3(left - right, step * 2.0, up - down).normalized())
 	var indices := PackedInt32Array()
 	for z in range(GRID_SIZE):
 		for x in range(GRID_SIZE):
@@ -84,11 +94,11 @@ func _build_terrain() -> void:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var terrain_mesh := ArrayMesh.new()
 	terrain_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	terrain_mesh.surface_set_material(0, StandardMaterial3D.new())
 	var terrain_material := StandardMaterial3D.new()
 	terrain_material.vertex_color_use_as_albedo = true
 	terrain_material.roughness = 1.0
