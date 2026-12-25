@@ -1,2 +1,28 @@
-# perfect-world
-An open-source Godot 4 mobile open-world game for Android 11+
+# Perfect World
+
+Android 11+ hedefli, Godot 4 ile geliştirilen açık kaynaklı mobil açık dünya keşif oyunu. Bu depo, telefonda oynanabilen ve genişletilebilir bir başlangıç projesi sunar; tamamlanmış bir AAA oyun değildir.
+
+## Özellikler
+
+- Kodla oluşturulan, engebeli ada arazisi; su, ağaçlar ve keşif işaretleri
+- Yürüyüş, zıplama ve üç işaret noktasını keşfetme hedefi
+- Masaüstünde WASD/ok tuşları ve fare; dokunmatik cihazlarda ekrandaki yön tuşları ve sağ tarafta kaydırarak kamera kontrolü
+- Android için hafif GL Compatibility görüntüleyicisi ve ARM64/ARMv7 dışa aktarma ayarları
+- Harici varlık veya eklenti gerektirmez
+
+## Çalıştırma
+
+1. Godot 4.3 veya üstü ile projeyi açın (`project.godot`).
+2. F6 yerine F5 ile ana sahneyi çalıştırın.
+3. Masaüstü: WASD/ok tuşlarıyla yürü, fareyi yakalamak için tıkla, Space ile zıpla, Esc ile fareyi serbest bırak.
+4. Mobil: sol alttaki oklar hareket, sağ alttaki Zıpla düğmesi zıplama, ekranın sağ yarısında kaydırma kamera kontrolüdür.
+
+## Android 11+ derleme
+
+Godot'un Android export şablonlarını kurun ve Android SDK/JDK yollarını Editor Settings içinden tanımlayın. Project > Export menüsünde `Android` preset'ini seçip APK/AAB dışa aktarın. `export_presets.cfg`, minimum Android API seviyesini 30 olarak ayarlar. İmzalı yayın paketi için kendi keystore'unuzu kullanın; keystore'u depoya eklemeyin.
+
+Gerçek Android cihazlarda test edin; cihaz/GPU farklılıkları nedeniyle Android 11 uyumluluğu yalnızca hedef ayarıyla garanti edilemez. Oyun henüz Play Store üretim sertifikası veya performans garantisi sunmaz.
+
+## Lisans
+
+Kod ve proje dosyaları MIT lisanslıdır. Katkılar için [CONTRIBUTING.md](CONTRIBUTING.md) yönergelerini izleyin.
