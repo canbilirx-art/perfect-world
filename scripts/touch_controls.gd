@@ -12,7 +12,10 @@ func _ready() -> void:
 
 func set_progress(found: int, total: int) -> void:
 	if is_instance_valid(progress_label):
-		progress_label.text = "KEŞİF  %d / %d\nTuruncu ışıkları bul" % [found, total]
+		if found == total:
+			progress_label.text = "ADA KEŞFEDİLDİ!\nTüm ışıkları buldun."
+		else:
+			progress_label.text = "KEŞİF  %d / %d\nTuruncu ışıkları bul" % [found, total]
 
 func _build_hud() -> void:
 	progress_label = Label.new()
