@@ -57,9 +57,16 @@ func _process(delta: float) -> void:
 		player.velocity = Vector3.ZERO
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
-		_toggle_pause()
-		get_viewport().set_input_as_handled()
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE:
+			if hud.is_map_visible():
+				_toggle_map()
+			else:
+				_toggle_pause()
+			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_M and (hud.is_map_visible() or not get_tree().paused):
+			_toggle_map()
+			get_viewport().set_input_as_handled()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
@@ -239,6 +246,7 @@ func _build_hud() -> void:
 	hud.pause_requested.connect(_toggle_pause)
 	hud.resume_requested.connect(_resume_game)
 	hud.save_requested.connect(_save_from_menu)
+	hud.map_requested.connect(_toggle_map)
 	hud_layer.add_child(hud)
 	add_child(hud_layer)
 	_update_hud()
@@ -250,6 +258,7 @@ func _update_hud() -> void:
 func _update_objective() -> void:
 	if not is_instance_valid(hud) or not is_instance_valid(player):
 		return
+	hud.set_map_state(player.global_position, landmarks, discovered, WORLD_SIZE)
 	var nearest_index := -1
 	var nearest_distance := INF
 	for i in range(landmarks.size()):
@@ -275,6 +284,15 @@ func _toggle_pause() -> void:
 		return
 	get_tree().paused = true
 	hud.set_paused(true)
+
+func _toggle_map() -> void:
+	if hud.is_map_visible():
+		hud.set_map_visible(false)
+		get_tree().paused = false
+	elif not get_tree().paused:
+		hud.set_map_state(player.global_position, landmarks, discovered, WORLD_SIZE)
+		hud.set_map_visible(true)
+		get_tree().paused = true
 
 func _resume_game() -> void:
 	get_tree().paused = false

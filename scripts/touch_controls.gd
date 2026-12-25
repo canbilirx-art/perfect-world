@@ -4,11 +4,15 @@ class_name TouchControls
 signal pause_requested
 signal resume_requested
 signal save_requested
+signal map_requested
 
 var progress_label: Label
 var objective_label: Label
 var status_label: Label
 var pause_panel: PanelContainer
+var map_overlay: Control
+var map_view: IslandMap
+var map_button: Button
 var status_timer: Timer
 var button_actions: Array[Dictionary] = []
 
@@ -44,8 +48,20 @@ func set_status(message: String) -> void:
 
 func set_paused(paused: bool) -> void:
 	pause_panel.visible = paused
+	map_button.disabled = paused
 	if paused:
 		_release_all_actions()
+
+func is_map_visible() -> bool:
+	return map_overlay.visible
+
+func set_map_visible(visible: bool) -> void:
+	map_overlay.visible = visible
+	if visible:
+		_release_all_actions()
+
+func set_map_state(position: Vector3, points: Array[Vector3], found: Array[bool], world_size: float) -> void:
+	map_view.set_map_state(position, points, found, world_size)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if pause_panel.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
@@ -89,6 +105,7 @@ func _build_controls() -> void:
 	_add_action_button("→", "move_right", Vector2(176, -110))
 	_add_action_button("Zıpla", "jump", Vector2(-112, -110), true)
 	_layout_controls()
+	_build_map_button()
 
 func _build_pause_menu() -> void:
 	var pause_button := Button.new()
@@ -136,6 +153,67 @@ func _build_pause_menu() -> void:
 	save_button.custom_minimum_size.y = 48
 	save_button.pressed.connect(func(): save_requested.emit())
 	menu.add_child(save_button)
+
+func _build_map_button() -> void:
+	map_button = Button.new()
+	map_button.text = "Harita"
+	map_button.focus_mode = Control.FOCUS_NONE
+	map_button.custom_minimum_size = Vector2(112, 52)
+	map_button.anchor_left = 1.0
+	map_button.anchor_right = 1.0
+	map_button.anchor_top = 0.0
+	map_button.anchor_bottom = 0.0
+	map_button.position = Vector2(-264, 20)
+	map_button.pressed.connect(func(): map_requested.emit())
+	add_child(map_button)
+
+	map_overlay = Control.new()
+	map_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	map_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	map_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+	map_overlay.visible = false
+	add_child(map_overlay)
+	var backdrop := ColorRect.new()
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.color = Color(0.01, 0.04, 0.08, 0.78)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	map_overlay.add_child(backdrop)
+
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.position = Vector2(-220, -270)
+	panel.custom_minimum_size = Vector2(440, 540)
+	panel.size = Vector2(440, 540)
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.06, 0.12, 0.16, 0.98)
+	panel_style.corner_radius_top_left = 14
+	panel_style.corner_radius_top_right = 14
+	panel_style.corner_radius_bottom_left = 14
+	panel_style.corner_radius_bottom_right = 14
+	panel.add_theme_stylebox_override("panel", panel_style)
+	map_overlay.add_child(panel)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 6)
+	panel.add_child(content)
+	var heading := Label.new()
+	heading.text = "Ada haritası"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 24)
+	content.add_child(heading)
+	map_view = preload("res://scripts/island_map.gd").new()
+	map_view.custom_minimum_size = Vector2(340, 340)
+	content.add_child(map_view)
+	var legend := Label.new()
+	legend.text = "Mavi: sen   Turuncu: keşfedilecek   Yeşil: bulundu"
+	legend.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	legend.add_theme_font_size_override("font_size", 15)
+	content.add_child(legend)
+	var close_button := Button.new()
+	close_button.text = "Haritayı kapat"
+	close_button.focus_mode = Control.FOCUS_NONE
+	close_button.custom_minimum_size.y = 48
+	close_button.pressed.connect(func(): map_requested.emit())
+	content.add_child(close_button)
 
 func _add_action_button(caption: String, action: String, offset: Vector2, wide := false) -> void:
 	var button := Button.new()
