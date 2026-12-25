@@ -5,7 +5,11 @@ Android 11+ hedefli, Godot 4 ile geliştirilen açık kaynaklı mobil açık dü
 ## Özellikler
 
 - Kodla oluşturulan, engebeli ada arazisi; su, ağaçlar ve keşif işaretleri
-- Yürüyüş, zıplama ve üç işaret noktasını keşfetme hedefi
+- Yürüyüş, zıplama ve üç işaret noktasını keşfetme hedefi; her nokta keşifte kaydedilen bir kontrol noktasıdır
+- En yakın keşfedilmemiş ışığa yön ve mesafeyi gösteren pusula
+- Keşif ilerlemesi ve oyuncu konumu otomatik kaydedilir; duraklatma menüsünden elle de kayıt alınabilir
+- Keşif tamamlanınca oyun içi tamamlanma durumu gösterilir
+- Masaüstü ve mobil için duraklatma menüsü
 - Masaüstünde WASD/ok tuşları ve fare; dokunmatik cihazlarda ekrandaki yön tuşları ve sağ tarafta kaydırarak kamera kontrolü
 - Android için hafif GL Compatibility görüntüleyicisi ve ARM64/ARMv7 dışa aktarma ayarları
 - Harici varlık veya eklenti gerektirmez
@@ -14,8 +18,9 @@ Android 11+ hedefli, Godot 4 ile geliştirilen açık kaynaklı mobil açık dü
 
 1. Godot 4.3 veya üstü ile projeyi açın (`project.godot`).
 2. F6 yerine F5 ile ana sahneyi çalıştırın.
-3. Masaüstü: WASD/ok tuşlarıyla yürü, fareyi yakalamak için tıkla, Space ile zıpla, Esc ile fareyi serbest bırak.
-4. Mobil: sol alttaki oklar hareket, sağ alttaki Zıpla düğmesi zıplama, ekranın sağ yarısında kaydırma kamera kontrolüdür.
+3. Masaüstü: WASD/ok tuşlarıyla yürü, fareyi yakalamak için tıkla, Space ile zıpla, Esc ile oyunu duraklat veya fareyi serbest bırak.
+4. Mobil: sol alttaki oklar hareket, sağ alttaki Zıpla düğmesi zıplama, ekranın sağ yarısında kaydırma kamera kontrolüdür. Sağ üstteki Duraklat düğmesi menüyü açar.
+5. Keşif ilerlemesi `user://savegame.json` konumuna yaklaşık 20 saniyede bir, keşif noktası bulunduğunda, uygulama arka plana geçtiğinde ve menüden elle kaydeder.
 
 ## Android 11+ derleme
 
