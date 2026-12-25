@@ -6,6 +6,7 @@ const GRID_SIZE := 64
 const SAVE_PATH := "user://savegame.json"
 const AUTOSAVE_INTERVAL_SECONDS := 20.0
 const OBJECTIVE_UPDATE_INTERVAL_SECONDS := 0.2
+const STAMINA_UPDATE_INTERVAL_SECONDS := 0.1
 const COMPASS_ARROWS := ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"]
 
 var player: CharacterBody3D
@@ -18,6 +19,7 @@ var saved_position := Vector3(0, 4, 0)
 var terrain_noise := FastNoiseLite.new()
 var autosave_remaining := AUTOSAVE_INTERVAL_SECONDS
 var objective_update_remaining := 0.0
+var stamina_update_remaining := 0.0
 
 func _ready() -> void:
 	terrain_noise.seed = 713
@@ -44,6 +46,10 @@ func _process(delta: float) -> void:
 	if objective_update_remaining <= 0.0:
 		_update_objective()
 		objective_update_remaining = OBJECTIVE_UPDATE_INTERVAL_SECONDS
+	stamina_update_remaining -= delta
+	if stamina_update_remaining <= 0.0:
+		hud.set_stamina(player.stamina, player.max_stamina)
+		stamina_update_remaining = STAMINA_UPDATE_INTERVAL_SECONDS
 	for i in range(landmarks.size()):
 		if not discovered[i] and player.global_position.distance_to(landmarks[i]) < 5.0:
 			discovered[i] = true
@@ -250,6 +256,7 @@ func _build_hud() -> void:
 	hud_layer.add_child(hud)
 	add_child(hud_layer)
 	_update_hud()
+	hud.set_stamina(player.stamina, player.max_stamina)
 
 func _update_hud() -> void:
 	if is_instance_valid(hud):
