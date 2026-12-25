@@ -13,6 +13,7 @@ var pause_panel: PanelContainer
 var map_overlay: Control
 var map_view: IslandMap
 var map_button: Button
+var stamina_bar: ProgressBar
 var status_timer: Timer
 var button_actions: Array[Dictionary] = []
 
@@ -40,6 +41,11 @@ func set_progress(found: int, total: int) -> void:
 func set_objective(text: String) -> void:
 	if is_instance_valid(objective_label):
 		objective_label.text = text
+
+func set_stamina(current: float, maximum: float) -> void:
+	if is_instance_valid(stamina_bar):
+		stamina_bar.max_value = maximum
+		stamina_bar.value = current
 
 func set_status(message: String) -> void:
 	if is_instance_valid(status_label):
@@ -97,12 +103,50 @@ func _build_hud() -> void:
 	status_label.add_theme_constant_override("shadow_offset_x", 2)
 	status_label.add_theme_constant_override("shadow_offset_y", 2)
 	add_child(status_label)
+	var stamina_container := HBoxContainer.new()
+	stamina_container.anchor_left = 0.5
+	stamina_container.anchor_right = 0.5
+	stamina_container.anchor_top = 1.0
+	stamina_container.anchor_bottom = 1.0
+	stamina_container.position = Vector2(-170, -54)
+	stamina_container.custom_minimum_size = Vector2(340, 34)
+	stamina_container.size = Vector2(340, 34)
+	stamina_container.add_theme_constant_override("separation", 10)
+	add_child(stamina_container)
+	var stamina_title := Label.new()
+	stamina_title.text = "ENERJİ"
+	stamina_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	stamina_title.add_theme_font_size_override("font_size", 15)
+	stamina_title.add_theme_color_override("font_color", Color(1, 1, 1))
+	stamina_container.add_child(stamina_title)
+	stamina_bar = ProgressBar.new()
+	stamina_bar.custom_minimum_size = Vector2(250, 22)
+	stamina_bar.min_value = 0.0
+	stamina_bar.max_value = 100.0
+	stamina_bar.value = 100.0
+	stamina_bar.show_percentage = false
+	var bar_background := StyleBoxFlat.new()
+	bar_background.bg_color = Color(0.04, 0.10, 0.12, 0.82)
+	bar_background.corner_radius_top_left = 6
+	bar_background.corner_radius_top_right = 6
+	bar_background.corner_radius_bottom_left = 6
+	bar_background.corner_radius_bottom_right = 6
+	stamina_bar.add_theme_stylebox_override("background", bar_background)
+	var bar_fill := StyleBoxFlat.new()
+	bar_fill.bg_color = Color(0.34, 0.82, 0.46)
+	bar_fill.corner_radius_top_left = 6
+	bar_fill.corner_radius_top_right = 6
+	bar_fill.corner_radius_bottom_left = 6
+	bar_fill.corner_radius_bottom_right = 6
+	stamina_bar.add_theme_stylebox_override("fill", bar_fill)
+	stamina_container.add_child(stamina_bar)
 
 func _build_controls() -> void:
 	_add_action_button("↑", "move_forward", Vector2(112, -174))
 	_add_action_button("←", "move_left", Vector2(48, -110))
 	_add_action_button("↓", "move_back", Vector2(112, -110))
 	_add_action_button("→", "move_right", Vector2(176, -110))
+	_add_action_button("Koş", "sprint", Vector2(-112, -180), true)
 	_add_action_button("Zıpla", "jump", Vector2(-112, -110), true)
 	_layout_controls()
 	_build_map_button()
@@ -231,13 +275,13 @@ func _add_action_button(caption: String, action: String, offset: Vector2, wide :
 	button.button_down.connect(func(): Input.action_press(action))
 	button.button_up.connect(func(): Input.action_release(action))
 	add_child(button)
-	button_actions.append({"node": button, "action": action})
+	button_actions.append({"node": button, "action": action, "offset": offset})
 
 func _layout_controls() -> void:
 	for entry in button_actions:
 		var button: Button = entry.node
 		if button.anchor_left > 0.5:
-			button.position = Vector2(-button.size.x - 26, -112)
+			button.position = Vector2(-button.size.x - 26, entry.offset.y)
 
 func _release_all_actions() -> void:
 	for entry in button_actions:
