@@ -27,7 +27,9 @@ Android 11+ hedefli, Godot 4 ile geliştirilen açık kaynaklı mobil açık dü
 
 ## Android 11+ derleme
 
-Godot'un Android export şablonlarını kurun ve Android SDK/JDK yollarını Editor Settings içinden tanımlayın. Project > Export menüsünde `Android` preset'ini seçip APK/AAB dışa aktarın. `export_presets.cfg`, minimum Android API seviyesini 30 olarak ayarlar. İmzalı yayın paketi için kendi keystore'unuzu kullanın; keystore'u depoya eklemeyin.
+`export_presets.cfg`, minimum Android API seviyesini 30 (Android 11) ve hedef API seviyesini 35 olarak ayarlar. Godot'un Android export şablonlarını ve Android SDK/JDK kurup yolları Editor Settings içinden tanımlayın; ardından Project > Export menüsündeki `Android` preset'inden APK/AAB dışa aktarın.
+
+GitHub Actions içindeki `Android APK` iş akışı, APK'yı 30 günlük build artifact'i olarak üretir. `v*` biçiminde bir tag gönderildiğinde aynı APK ayrıca GitHub Release'e eklenir. Bu otomatik APK hata ayıklama anahtarıyla imzalanır; Play Store yayını için kendi release keystore'unuzla imzalayın ve keystore'u depoya koymayın.
 
 Gerçek Android cihazlarda test edin; cihaz/GPU farklılıkları nedeniyle Android 11 uyumluluğu yalnızca hedef ayarıyla garanti edilemez. Oyun henüz Play Store üretim sertifikası veya performans garantisi sunmaz.
 
