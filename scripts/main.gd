@@ -7,6 +7,7 @@ const SAVE_PATH := "user://savegame.json"
 const AUTOSAVE_INTERVAL_SECONDS := 20.0
 const OBJECTIVE_UPDATE_INTERVAL_SECONDS := 0.2
 const STAMINA_UPDATE_INTERVAL_SECONDS := 0.1
+const GAME_DAY_SECONDS := 480.0
 const COMPASS_ARROWS := ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"]
 
 var player: CharacterBody3D
@@ -20,6 +21,11 @@ var terrain_noise := FastNoiseLite.new()
 var autosave_remaining := AUTOSAVE_INTERVAL_SECONDS
 var objective_update_remaining := 0.0
 var stamina_update_remaining := 0.0
+var time_of_day := 0.28
+var world_environment: WorldEnvironment
+var sun: DirectionalLight3D
+var sky_material: ProceduralSkyMaterial
+var last_clock_minute := -1
 
 func _ready() -> void:
 	terrain_noise.seed = 713
@@ -50,6 +56,7 @@ func _process(delta: float) -> void:
 	if stamina_update_remaining <= 0.0:
 		hud.set_stamina(player.stamina, player.max_stamina)
 		stamina_update_remaining = STAMINA_UPDATE_INTERVAL_SECONDS
+	_update_day_night(delta)
 	for i in range(landmarks.size()):
 		if not discovered[i] and player.global_position.distance_to(landmarks[i]) < 5.0:
 			discovered[i] = true
@@ -82,7 +89,7 @@ func _build_environment() -> void:
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
-	var sky_material := ProceduralSkyMaterial.new()
+	sky_material = ProceduralSkyMaterial.new()
 	sky_material.sky_top_color = Color(0.18, 0.48, 0.78)
 	sky_material.sky_horizon_color = Color(0.72, 0.83, 0.9)
 	sky_material.ground_bottom_color = Color(0.16, 0.22, 0.19)
@@ -92,10 +99,10 @@ func _build_environment() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.72, 0.78, 0.86)
 	environment.ambient_light_energy = 0.8
-	var world_environment := WorldEnvironment.new()
+	world_environment = WorldEnvironment.new()
 	world_environment.environment = environment
 	add_child(world_environment)
-	var sun := DirectionalLight3D.new()
+	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-52, -28, 0)
 	sun.light_energy = 1.1
 	sun.shadow_enabled = true
@@ -245,6 +252,23 @@ func _height_at(x: float, z: float) -> float:
 	var edge := clampf((half - maxf(absf(x), absf(z))) / 12.0, 0.0, 1.0)
 	return terrain_noise.get_noise_2d(x, z) * 3.2 * edge - 0.5
 
+func _update_day_night(delta: float) -> void:
+	time_of_day = posmod(time_of_day + delta / GAME_DAY_SECONDS, 1.0)
+	var solar_angle := (time_of_day - 0.25) * TAU
+	sun.rotation = Vector3(solar_angle, -0.49, 0.0)
+	var daylight := clampf(sin(solar_angle) * 0.65 + 0.55, 0.0, 1.0)
+	sun.light_energy = lerpf(0.05, 1.15, daylight)
+	sun.light_color = Color(0.62, 0.72, 1.0).lerp(Color(1.0, 0.78, 0.58), daylight)
+	world_environment.environment.ambient_light_energy = lerpf(0.18, 0.82, daylight)
+	sky_material.sky_top_color = Color(0.025, 0.055, 0.14).lerp(Color(0.18, 0.48, 0.78), daylight)
+	sky_material.sky_horizon_color = Color(0.12, 0.16, 0.24).lerp(Color(0.72, 0.83, 0.90), daylight)
+	sky_material.ground_horizon_color = Color(0.08, 0.10, 0.12).lerp(Color(0.55, 0.64, 0.57), daylight)
+	var total_minutes := int(time_of_day * 24.0 * 60.0) % (24 * 60)
+	if total_minutes != last_clock_minute:
+		last_clock_minute = total_minutes
+		if is_instance_valid(hud):
+			hud.set_clock(total_minutes / 60, total_minutes % 60)
+
 func _build_hud() -> void:
 	hud_layer = CanvasLayer.new()
 	var controls := preload("res://scripts/touch_controls.gd").new()
@@ -331,6 +355,11 @@ func _load_progress() -> void:
 	if data.get("version", 0) != 1:
 		push_warning("Kayıt dosyası sürümü desteklenmiyor.")
 		return
+	var saved_time: Variant = data.get("time_of_day", null)
+	if _is_number(saved_time):
+		var normalized_time := float(saved_time)
+		if normalized_time >= 0.0 and normalized_time < 1.0:
+			time_of_day = normalized_time
 	var position_data: Variant = data.get("position", [])
 	if position_data is Array and position_data.size() == 3:
 		if _is_number(position_data[0]) and _is_number(position_data[1]) and _is_number(position_data[2]):
@@ -357,7 +386,8 @@ func _save_progress() -> bool:
 	var data := {
 		"version": 1,
 		"position": [position_to_save.x, position_to_save.y, position_to_save.z],
-		"discovered": discovered
+		"discovered": discovered,
+		"time_of_day": time_of_day
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file == null:

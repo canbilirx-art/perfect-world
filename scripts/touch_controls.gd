@@ -14,6 +14,7 @@ var map_overlay: Control
 var map_view: IslandMap
 var map_button: Button
 var stamina_bar: ProgressBar
+var clock_label: Label
 var status_timer: Timer
 var button_actions: Array[Dictionary] = []
 
@@ -46,6 +47,10 @@ func set_stamina(current: float, maximum: float) -> void:
 	if is_instance_valid(stamina_bar):
 		stamina_bar.max_value = maximum
 		stamina_bar.value = current
+
+func set_clock(hour: int, minute: int) -> void:
+	if is_instance_valid(clock_label):
+		clock_label.text = "%02d:%02d" % [hour, minute]
 
 func set_status(message: String) -> void:
 	if is_instance_valid(status_label):
@@ -103,6 +108,20 @@ func _build_hud() -> void:
 	status_label.add_theme_constant_override("shadow_offset_x", 2)
 	status_label.add_theme_constant_override("shadow_offset_y", 2)
 	add_child(status_label)
+	clock_label = Label.new()
+	clock_label.anchor_left = 1.0
+	clock_label.anchor_right = 1.0
+	clock_label.anchor_top = 1.0
+	clock_label.anchor_bottom = 1.0
+	clock_label.position = Vector2(-100, -116)
+	clock_label.custom_minimum_size = Vector2(76, 32)
+	clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	clock_label.add_theme_font_size_override("font_size", 18)
+	clock_label.add_theme_color_override("font_color", Color(1, 1, 1))
+	clock_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
+	clock_label.add_theme_constant_override("shadow_offset_x", 2)
+	clock_label.add_theme_constant_override("shadow_offset_y", 2)
+	add_child(clock_label)
 	var stamina_container := HBoxContainer.new()
 	stamina_container.anchor_left = 0.5
 	stamina_container.anchor_right = 0.5

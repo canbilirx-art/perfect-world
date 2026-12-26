@@ -9,6 +9,7 @@ Android 11+ hedefli, Godot 4 ile geliştirilen açık kaynaklı mobil açık dü
 - Shift veya ekrandaki Koş düğmesiyle hızlanma; koşma enerjisi zamanla tükenir ve dinlenirken yenilenir
 - En yakın keşfedilmemiş ışığa yön ve mesafeyi gösteren pusula
 - Ada haritası: oyuncu konumu ve bulunan/hedef keşif noktaları
+- Geçişli 8 dakikalık gündüz/gece döngüsü ve oyun içi saat
 - Keşif ilerlemesi ve oyuncu konumu otomatik kaydedilir; duraklatma menüsünden elle de kayıt alınabilir
 - Keşif tamamlanınca oyun içi tamamlanma durumu gösterilir
 - Masaüstü ve mobil için duraklatma menüsü
