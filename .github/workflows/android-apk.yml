@@ -57,7 +57,7 @@ jobs:
       - name: Export Android APK
         run: |
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/perfect-world.apk
+          godot --headless --verbose --path . --export-debug "Android" build/perfect-world.apk
           test -s build/perfect-world.apk
           apksigner verify --verbose build/perfect-world.apk
 
